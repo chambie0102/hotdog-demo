@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hotdog-classifier
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Equal"
+        value: "true"
+        effect: "NoSchedule"
+      nodeSelector:
+        nvidia.com/gpu.product: Tesla-T4
+      volumes:
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: "2Gi"
+      - name: output
+        emptyDir: {}
+      containers:
+      - name: train
+        image: chambie0102/hotdog-demo:latest
+        command: ["python", "train.py", "--batch-size", "64", "--epochs", "10"]
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "2"
+          limits:
+            memory: "8Gi"
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm
+        - name: output
+          mountPath: /output
